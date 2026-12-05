@@ -60,12 +60,16 @@ class Mode(IntEnum):
 
 
 class Fan(IntEnum):
-    """Fan speeds of a set request. In a reply, bit 7 means auto and the low nibble is the running speed."""
+    """Fan speeds of a set request. In a reply, bit 7 means auto and the low nibble is the running speed.
+
+    Low is 0x04 (a bit per speed), seen on a real VRF bus with the wired controller on its lowest speed; one source's
+    0x03 is wrong.
+    """
 
     AUTO = 0x80
     HIGH = 0x01
     MEDIUM = 0x02
-    LOW = 0x03
+    LOW = 0x04
 
 
 @dataclass(frozen=True, slots=True)

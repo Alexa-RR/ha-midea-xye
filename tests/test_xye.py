@@ -37,7 +37,7 @@ def test_checksum_is_ff_minus_the_sum():
 def test_set_frame(index):
     frame = build_set(3, 0, mode=Mode.HEAT, fan=Fan.LOW, setpoint=25, flags=0x04, profile=Profile(set_flags_index=index))
     assert frame[1] == Command.SET and frame[2] == 3
-    assert (frame[6], frame[7], frame[8], frame[index]) == (0x84, 0x03, 25, 0x04)
+    assert (frame[6], frame[7], frame[8], frame[index]) == (0x84, 0x04, 25, 0x04)
     assert frame[13] == 0xFF - 0xC3 and is_valid(frame)
 
 
