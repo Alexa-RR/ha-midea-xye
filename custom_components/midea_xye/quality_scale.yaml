@@ -3,8 +3,14 @@ rules:
   action-setup:
     status: exempt
     comment: No integration actions; only the standard climate and switch actions.
-  appropriate-polling: done
-  brands: todo
+  appropriate-polling:
+    status: done
+    comment: >-
+      Every 2 s: a local bus with nothing else on it, ~170 ms per query. A VRF outdoor unit refreshes its copy of the
+      indoor units' state about every 12.6 s, so a longer interval would add noticeably to that.
+  brands:
+    status: done
+    comment: Own icon in brand/ (light and dark); no manufacturer logo.
   common-modules: done
   config-flow-test-coverage: done
   config-flow: done
@@ -53,7 +59,7 @@ rules:
     status: exempt
     comment: No discovery.
   docs-data-update: done
-  docs-examples: todo
+  docs-examples: done
   docs-known-limitations: done
   docs-supported-devices: done
   docs-supported-functions: done
@@ -71,8 +77,9 @@ rules:
   reconfiguration-flow: done
   repair-issues: done
   stale-devices:
-    status: todo
-    comment: Devices of units dropped by a rescan are not removed yet.
+    status: done
+    comment: >-
+      Devices of units a rescan dropped are removed at setup; a unit that stopped answering can be deleted by hand.
 
   # Platinum
   async-dependency: done

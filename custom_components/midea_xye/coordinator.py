@@ -114,11 +114,15 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
             except (XyeTimeout, XyeProtocolError) as err:
                 LOGGER.debug("Unit %s: %s", address, err)
                 if self._silent(address):
+                    if data.get(address) is not None:
+                        LOGGER.info("Indoor unit %s is not answering", address)
                     data[address] = None
                     self._requests.pop(address, None)
             else:
                 answered = True
                 self._last_answer[address] = time.monotonic()
+                if address in data and data[address] is None and self.data is not None:
+                    LOGGER.info("Indoor unit %s is answering again", address)
                 data[address] = self._shown(address, status)
         if not self.bus.foreign_master_active:
             ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)

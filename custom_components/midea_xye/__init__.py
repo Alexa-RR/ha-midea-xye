@@ -5,6 +5,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_DEVICE, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import DeviceEntry
 
 from .bus import XyeBus
 from .const import DOMAIN, MANUFACTURER
@@ -37,6 +38,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: XyeConfigEntry) -> bool:
         ),
     )
     coordinator.outdoor_device_id = outdoor.id
+    # A rescan (reconfigure) may have dropped units: remove their devices
+    registry = dr.async_get(hass)
+    keep = {f"{entry.entry_id}_outdoor", *(f"{entry.entry_id}_{a}" for a in coordinator.addresses)}
+    for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        if not any(domain == DOMAIN and ident in keep for domain, ident in device.identifiers):
+            registry.async_remove_device(device.id)
 
     async def _close(_: Event) -> None:
         await bus.close()
@@ -50,3 +57,16 @@ async def async_unload_entry(hass: HomeAssistant, entry: XyeConfigEntry) -> bool
     if unloaded := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         await entry.runtime_data.bus.close()
     return unloaded
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: XyeConfigEntry, device: DeviceEntry
+) -> bool:
+    """Allow deleting an indoor unit's device once the unit is no longer on the bus (or the outdoor unit's, never)."""
+    coordinator = entry.runtime_data
+    for domain, ident in device.identifiers:
+        if domain != DOMAIN or ident == f"{entry.entry_id}_outdoor":
+            continue
+        address = int(ident.rsplit("_", 1)[1])
+        return address not in coordinator.addresses or (coordinator.data or {}).get(address) is None
+    return False

@@ -34,7 +34,8 @@ Home Assistant 2026.11 or later.
    their rooms and set their areas.
 
 To change the port later, or to rescan after adding units: the integration's **⋮ → Reconfigure**.
-To remove it: **⋮ → Delete**; nothing is left on the units.
+To remove it: **⋮ → Delete**; nothing is left on the units. A unit removed from the bus can be deleted from its device
+page once it has stopped answering.
 
 ## What you get, per indoor unit
 
@@ -56,6 +57,41 @@ On a VRF the outdoor unit answers for the indoor units from its own copy of thei
 every 12.6 seconds. So a change made at a wall controller shows in Home Assistant after up to about 15 seconds, and a
 setting sent from Home Assistant is held on screen until the unit reports it (if it has not after 25 seconds, the
 unit's real state is shown again and a warning is logged).
+
+## Examples
+
+Turn a room's unit off when its window opens:
+
+```yaml
+automation:
+  - alias: Bedroom AC off when the window opens
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.bedroom_window
+        to: "on"
+        for: "00:01:00"
+    actions:
+      - action: climate.turn_off
+        target:
+          entity_id: climate.bedroom
+```
+
+Get a notification when a unit reports an error code:
+
+```yaml
+automation:
+  - alias: VRF error
+    triggers:
+      - trigger: state
+        entity_id: sensor.bedroom_error_code
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.state not in ['none', 'unknown', 'unavailable'] }}"
+    actions:
+      - action: notify.notify
+        data:
+          message: "Bedroom AC: {{ states('sensor.bedroom_error_code') }}"
+```
 
 ## Known limitations
 

@@ -200,3 +200,39 @@ async def test_a_mode_without_the_power_bit_is_off(hass, entry, sim):
     sim.units[1].mode = 0x08  # cool, switching off: seen on a real VRF bus
     await entry.runtime_data.async_refresh()
     assert hass.states.get(CLIMATE_1).state == HVACMode.OFF
+
+
+async def test_unit_availability_is_logged_once(hass, entry, sim, monkeypatch, caplog):
+    import logging
+
+    caplog.set_level(logging.INFO)
+    saved = sim.units.pop(2)
+    monkeypatch.setattr("custom_components.midea_xye.const.UNAVAILABLE_AFTER", 0)
+    for _ in range(2):
+        await entry.runtime_data.async_refresh()
+    assert caplog.text.count("Indoor unit 2 is not answering") == 1
+    sim.units[2] = saved
+    await entry.runtime_data.async_refresh()
+    assert "Indoor unit 2 is answering again" in caplog.text
+
+
+async def test_devices_of_units_no_longer_configured_are_removed(hass, entry):
+    registry = dr.async_get(hass)
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_UNITS: [0, 1]})
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    names = sorted(d.name for d in dr.async_entries_for_config_entry(registry, entry.entry_id))
+    assert names == ["Indoor unit 0", "Indoor unit 1", "Outdoor unit"]
+
+
+async def test_only_a_unit_that_is_gone_can_be_deleted(hass, entry, sim, monkeypatch):
+    from custom_components.midea_xye import async_remove_config_entry_device
+
+    registry = dr.async_get(hass)
+    devices = {d.name: d for d in dr.async_entries_for_config_entry(registry, entry.entry_id)}
+    assert not await async_remove_config_entry_device(hass, entry, devices["Indoor unit 1"])
+    assert not await async_remove_config_entry_device(hass, entry, devices["Outdoor unit"])
+    del sim.units[1]
+    monkeypatch.setattr("custom_components.midea_xye.const.UNAVAILABLE_AFTER", 0)
+    await entry.runtime_data.async_refresh()
+    assert await async_remove_config_entry_device(hass, entry, devices["Indoor unit 1"])
