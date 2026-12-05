@@ -70,8 +70,11 @@ as the unit's complete state, once (never retried), and the unit's reply updates
 
 ## Tools
 
-* `tools/xye_sniff.py HOST:PORT [--ccm15 HOST]`: listen-only capture of a bus (it never transmits), e.g. while a CCM
-  is still the master; logs every frame as JSON lines, and the CCM15's own view of the units alongside.
+* `tools/xye_sniff.py HOST:PORT [--ccm15 HOST] [--units 0,1,2,3]`: listen-only capture of a bus (it never transmits),
+  e.g. while a CCM is still the master. Logs every frame as JSON lines, and the CCM15's own view of the units
+  alongside. The terminal shows only what is not a plain query and reply: other commands, other addresses (an
+  outdoor unit), other frame lengths, and the status bytes that change (marking those not decoded yet); a summary
+  per address follows at the end.
 * `simulator/xye_simulator.py [PORT]`: a simulated bus with four indoor units behind a TCP bridge, to try the
   integration without hardware.
 
