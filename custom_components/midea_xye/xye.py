@@ -72,8 +72,8 @@ class Fan(IntEnum):
 class Profile:
     """The points the reverse-engineered sources disagree on; to be confirmed from a capture of the real bus.
 
-    * ``temp_offset``: temperatures are ``(raw - offset) / 2`` °C; 0x28 (HomeOps, mdrobnak) or 0x30 (codeberg,
-      Bunicutz); VRF units reportedly differ again.
+    * ``temp_offset``: temperatures are ``(raw - offset) / 2`` °C; 0x28 (HomeOps, mdrobnak, and Midea's own CCM-18A
+      gateway table: "0~240 = -20~100 °C") or 0x30 (codeberg, Bunicutz); VRF units reportedly differ again.
     * ``set_flags_index``: the mode flags of a set request are byte 11 (HomeOps, Bunicutz; timers at 9 and 10) or
       byte 9 (codeberg; timers at 10 and 11).
     """
@@ -216,6 +216,9 @@ class UnitStatus:
     @property
     def defrost(self) -> bool:
         return bool(self.protections & PROTECT_DEFROST)
+
+    # Bit n of the error (protection) bitmap is code En (Pn) in the numbering of Midea's central controllers and
+    # network gateways (CCM03, CCM30, CCM-18A); a unit's own display may number the same faults differently.
 
     @property
     def error_codes(self) -> list[str]:

@@ -4,14 +4,22 @@
       "user": {
         "title": "התחברות לאפיק XYE",
         "description": "Home Assistant הופך למאסטר של אפיק Midea XYE, לכן יש לנתק קודם מהאפיק כל בקר מרכזי CCM. חברו את A של מתאם ה-RS-485 ל-X, את B ל-Y ואת ההארקה ל-E (לעולם לא להדקי HA/HB של שלט חוטי).",
-        "data": {"device": "יציאה טורית"},
-        "data_description": {"device": "מתאם ה-RS-485: מתאם USB, פרוקסי טורי של ESPHome, או socket://HOST:PORT לגשר TCP שקוף (4800 באוד, 8N1)."}
+        "data": {
+          "device": "יציאה טורית"
+        },
+        "data_description": {
+          "device": "מתאם ה-RS-485: מתאם USB, פרוקסי טורי של ESPHome, או socket://HOST:PORT לגשר TCP שקוף (4800 באוד, 8N1)."
+        }
       },
       "reconfigure": {
         "title": "שינוי היציאה הטורית",
         "description": "האפיק נסרק מחדש, והיחידות שנמצאות מחליפות את הרשימה הנוכחית.",
-        "data": {"device": "יציאה טורית"},
-        "data_description": {"device": "מתאם ה-RS-485: מתאם USB, פרוקסי טורי של ESPHome, או socket://HOST:PORT לגשר TCP שקוף (4800 באוד, 8N1)."}
+        "data": {
+          "device": "יציאה טורית"
+        },
+        "data_description": {
+          "device": "מתאם ה-RS-485: מתאם USB, פרוקסי טורי של ESPHome, או socket://HOST:PORT לגשר TCP שקוף (4800 באוד, 8N1)."
+        }
       },
       "troubleshoot": {
         "title": "אף יחידה פנימית לא ענתה",
@@ -35,34 +43,108 @@
     }
   },
   "device": {
-    "indoor_unit": {"name": "יחידה פנימית {address}"}
+    "indoor_unit": {
+      "name": "יחידה פנימית {address}"
+    }
   },
   "entity": {
     "binary_sensor": {
-      "fault": {"name": "תקלה"},
-      "defrost": {"name": "הפשרה"},
-      "pump": {"name": "משאבת ניקוז"},
-      "controls_locked": {"name": "שליטה מקומית נעולה"}
+      "fault": {
+        "name": "תקלה"
+      },
+      "defrost": {
+        "name": "הפשרה"
+      },
+      "pump": {
+        "name": "משאבת ניקוז"
+      },
+      "controls_locked": {
+        "name": "שליטה מקומית נעולה"
+      }
     },
     "sensor": {
-      "room_temperature": {"name": "טמפרטורת אוויר חוזר"},
-      "coil_inlet_temperature": {"name": "טמפרטורת כניסת סליל"},
-      "coil_outlet_temperature": {"name": "טמפרטורת יציאת סליל"},
-      "outdoor_temperature": {"name": "טמפרטורה חיצונית"},
-      "current": {"name": "זרם"},
-      "error_code": {"name": "קוד שגיאה", "state": {"none": "אין"}},
-      "protection_code": {"name": "קוד הגנה", "state": {"none": "אין"}}
+      "room_temperature": {
+        "name": "טמפרטורת אוויר חוזר"
+      },
+      "coil_inlet_temperature": {
+        "name": "טמפרטורת כניסת סליל"
+      },
+      "coil_outlet_temperature": {
+        "name": "טמפרטורת יציאת סליל"
+      },
+      "outdoor_temperature": {
+        "name": "טמפרטורה חיצונית"
+      },
+      "current": {
+        "name": "זרם"
+      },
+      "error_code": {
+        "name": "קוד שגיאה",
+        "state": {
+          "none": "אין",
+          "E0": "E0: רצף פאזות או אובדן פאזה",
+          "E1": "E1: תקשורת בין יחידה פנימית לחיצונית",
+          "E2": "E2: חיישן T1 (אוויר חוזר)",
+          "E3": "E3: חיישן T2A (סליל)",
+          "E4": "E4: חיישן T2B (יציאת סליל)",
+          "E5": "E5: חיישן T3/T4 או יחידה חיצונית",
+          "E6": "E6: זיהוי מעבר אפס",
+          "E7": "E7: EEPROM",
+          "E8": "E8: מהירות מאוורר לא בשליטה",
+          "E9": "E9: תקשורת בין לוח ראשי ללוח תצוגה",
+          "EA": "EA: זרם יתר במדחס (4 פעמים)",
+          "EB": "EB: הגנת מודול אינוורטר",
+          "EC": "EC: שמור",
+          "ED": "ED: יחידה חיצונית",
+          "EE": "EE: מפלס מים (מצוף)",
+          "EF": "EF: שגיאה אחרת"
+        }
+      },
+      "protection_code": {
+        "name": "קוד הגנה",
+        "state": {
+          "none": "אין",
+          "P0": "P0: טמפרטורת מאייד",
+          "P1": "P1: מניעת אוויר קר או הפשרה",
+          "P2": "P2: טמפרטורה גבוהה במעבה",
+          "P3": "P3: טמפרטורת מדחס",
+          "P4": "P4: טמפרטורת צינור פריקה",
+          "P5": "P5: לחץ פריקה גבוה",
+          "P6": "P6: לחץ פריקה נמוך",
+          "P7": "P7: מתח גבוה או נמוך",
+          "P8": "P8: זרם יתר במדחס",
+          "P9": "P9: שמור",
+          "PA": "PA: שמור",
+          "PB": "PB: שמור",
+          "PC": "PC: שמור",
+          "PD": "PD: שמור",
+          "PE": "PE: שמור",
+          "PF": "PF: הגנה אחרת"
+        }
+      }
     },
     "switch": {
-      "aux_heat": {"name": "חימום עזר"}
+      "aux_heat": {
+        "name": "חימום עזר"
+      }
     }
   },
   "exceptions": {
-    "cannot_connect": {"message": "החיבור לאפיק XYE נכשל: {error}"},
-    "another_master": {"message": "מאסטר אחר מתשאל את אפיק XYE; לא משדרים עד שהוא מנותק."},
-    "no_reply": {"message": "אף יחידה פנימית באפיק XYE לא עונה."},
-    "unit_unavailable": {"message": "יחידה פנימית {address} לא עונה."},
-    "write_failed": {"message": "לא ניתן לשלוח את ההגדרות ליחידה פנימית {address}: {error}"}
+    "cannot_connect": {
+      "message": "החיבור לאפיק XYE נכשל: {error}"
+    },
+    "another_master": {
+      "message": "מאסטר אחר מתשאל את אפיק XYE; לא משדרים עד שהוא מנותק."
+    },
+    "no_reply": {
+      "message": "אף יחידה פנימית באפיק XYE לא עונה."
+    },
+    "unit_unavailable": {
+      "message": "יחידה פנימית {address} לא עונה."
+    },
+    "write_failed": {
+      "message": "לא ניתן לשלוח את ההגדרות ליחידה פנימית {address}: {error}"
+    }
   },
   "issues": {
     "another_master": {

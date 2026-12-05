@@ -4,14 +4,22 @@
       "user": {
         "title": "Connect to the XYE bus",
         "description": "Home Assistant becomes the master of the Midea XYE bus, so remove any CCM central controller from the bus first. Wire the RS-485 adapter's A to X, B to Y and ground to E (never to a wired controller's HA/HB terminals).",
-        "data": {"device": "Serial port"},
-        "data_description": {"device": "The RS-485 adapter: a USB adapter, an ESPHome serial proxy, or socket://HOST:PORT for a transparent TCP bridge (4800 baud, 8N1)."}
+        "data": {
+          "device": "Serial port"
+        },
+        "data_description": {
+          "device": "The RS-485 adapter: a USB adapter, an ESPHome serial proxy, or socket://HOST:PORT for a transparent TCP bridge (4800 baud, 8N1)."
+        }
       },
       "reconfigure": {
         "title": "Change the serial port",
         "description": "The bus is scanned again, and the units found replace the current list.",
-        "data": {"device": "Serial port"},
-        "data_description": {"device": "The RS-485 adapter: a USB adapter, an ESPHome serial proxy, or socket://HOST:PORT for a transparent TCP bridge (4800 baud, 8N1)."}
+        "data": {
+          "device": "Serial port"
+        },
+        "data_description": {
+          "device": "The RS-485 adapter: a USB adapter, an ESPHome serial proxy, or socket://HOST:PORT for a transparent TCP bridge (4800 baud, 8N1)."
+        }
       },
       "troubleshoot": {
         "title": "No indoor unit answered",
@@ -35,34 +43,108 @@
     }
   },
   "device": {
-    "indoor_unit": {"name": "Indoor unit {address}"}
+    "indoor_unit": {
+      "name": "Indoor unit {address}"
+    }
   },
   "entity": {
     "binary_sensor": {
-      "fault": {"name": "Fault"},
-      "defrost": {"name": "Defrost"},
-      "pump": {"name": "Condensate pump"},
-      "controls_locked": {"name": "Local controls locked"}
+      "fault": {
+        "name": "Fault"
+      },
+      "defrost": {
+        "name": "Defrost"
+      },
+      "pump": {
+        "name": "Condensate pump"
+      },
+      "controls_locked": {
+        "name": "Local controls locked"
+      }
     },
     "sensor": {
-      "room_temperature": {"name": "Return air temperature"},
-      "coil_inlet_temperature": {"name": "Coil inlet temperature"},
-      "coil_outlet_temperature": {"name": "Coil outlet temperature"},
-      "outdoor_temperature": {"name": "Outdoor temperature"},
-      "current": {"name": "Current"},
-      "error_code": {"name": "Error code", "state": {"none": "None"}},
-      "protection_code": {"name": "Protection code", "state": {"none": "None"}}
+      "room_temperature": {
+        "name": "Return air temperature"
+      },
+      "coil_inlet_temperature": {
+        "name": "Coil inlet temperature"
+      },
+      "coil_outlet_temperature": {
+        "name": "Coil outlet temperature"
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "current": {
+        "name": "Current"
+      },
+      "error_code": {
+        "name": "Error code",
+        "state": {
+          "none": "None",
+          "E0": "E0: Phase sequence or phase loss",
+          "E1": "E1: Indoor–outdoor communication",
+          "E2": "E2: T1 (return air) sensor",
+          "E3": "E3: T2A (coil) sensor",
+          "E4": "E4: T2B (coil outlet) sensor",
+          "E5": "E5: T3/T4 sensor or outdoor unit",
+          "E6": "E6: Zero-crossing detection",
+          "E7": "E7: EEPROM",
+          "E8": "E8: Fan speed out of control",
+          "E9": "E9: Main board–display board communication",
+          "EA": "EA: Compressor overcurrent (4 times)",
+          "EB": "EB: Inverter module protection",
+          "EC": "EC: Reserved",
+          "ED": "ED: Outdoor unit",
+          "EE": "EE: Water level (float switch)",
+          "EF": "EF: Other error"
+        }
+      },
+      "protection_code": {
+        "name": "Protection code",
+        "state": {
+          "none": "None",
+          "P0": "P0: Evaporator temperature",
+          "P1": "P1: Anti-cold air or defrost",
+          "P2": "P2: Condenser high temperature",
+          "P3": "P3: Compressor temperature",
+          "P4": "P4: Discharge pipe temperature",
+          "P5": "P5: Discharge high pressure",
+          "P6": "P6: Discharge low pressure",
+          "P7": "P7: Over or under voltage",
+          "P8": "P8: Compressor overcurrent",
+          "P9": "P9: Reserved",
+          "PA": "PA: Reserved",
+          "PB": "PB: Reserved",
+          "PC": "PC: Reserved",
+          "PD": "PD: Reserved",
+          "PE": "PE: Reserved",
+          "PF": "PF: Other protection"
+        }
+      }
     },
     "switch": {
-      "aux_heat": {"name": "Auxiliary heat"}
+      "aux_heat": {
+        "name": "Auxiliary heat"
+      }
     }
   },
   "exceptions": {
-    "cannot_connect": {"message": "The XYE bus link failed: {error}"},
-    "another_master": {"message": "Another master is polling the XYE bus; not transmitting until it is removed."},
-    "no_reply": {"message": "No indoor unit on the XYE bus is answering."},
-    "unit_unavailable": {"message": "Indoor unit {address} is not answering."},
-    "write_failed": {"message": "Could not send the settings to indoor unit {address}: {error}"}
+    "cannot_connect": {
+      "message": "The XYE bus link failed: {error}"
+    },
+    "another_master": {
+      "message": "Another master is polling the XYE bus; not transmitting until it is removed."
+    },
+    "no_reply": {
+      "message": "No indoor unit on the XYE bus is answering."
+    },
+    "unit_unavailable": {
+      "message": "Indoor unit {address} is not answering."
+    },
+    "write_failed": {
+      "message": "Could not send the settings to indoor unit {address}: {error}"
+    }
   },
   "issues": {
     "another_master": {
