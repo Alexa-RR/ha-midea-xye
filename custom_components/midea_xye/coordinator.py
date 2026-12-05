@@ -43,6 +43,7 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
         self.bus = bus
         self.addresses: list[int] = list(entry.data[CONF_UNITS])
         self._misses = dict.fromkeys(self.addresses, 0)
+        self.outdoor_device_id: str | None = None  # the hub device, registered at setup
         bus.on_foreign_master = self._foreign_master_heard
 
     def _foreign_master_heard(self, frame: bytes) -> None:

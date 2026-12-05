@@ -29,7 +29,9 @@ Home Assistant 2026.11 or later.
 2. **Settings → Devices & services → Add integration → Midea AC over XYE.** Pick the serial port, or type
    `socket://HOST:PORT` for a TCP bridge.
 3. The integration listens for another master, then asks every address (about 20 s) and lists the indoor units that
-   answered. Each becomes a device named "Indoor unit *N*"; rename them after their rooms and set their areas.
+   answered. Each becomes a device named "Indoor unit *N*", connected via an "Outdoor unit" device (on a VRF the
+   bus is wired to the outdoor unit's X/Y/E port, which relays to the indoor units); rename the indoor units after
+   their rooms and set their areas.
 
 To change the port later, or to rescan after adding units: the integration's **⋮ → Reconfigure**.
 To remove it: **⋮ → Delete**; nothing is left on the units.

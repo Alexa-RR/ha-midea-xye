@@ -43,6 +43,9 @@
     }
   },
   "device": {
+    "outdoor_unit": {
+      "name": "יחידה חיצונית"
+    },
     "indoor_unit": {
       "name": "יחידה פנימית {address}"
     }

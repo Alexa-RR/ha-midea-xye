@@ -43,6 +43,9 @@
     }
   },
   "device": {
+    "outdoor_unit": {
+      "name": "Outdoor unit"
+    },
     "indoor_unit": {
       "name": "Indoor unit {address}"
     }

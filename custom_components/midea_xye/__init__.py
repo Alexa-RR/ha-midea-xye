@@ -4,8 +4,10 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_DEVICE, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
 from .bus import XyeBus
+from .const import DOMAIN, MANUFACTURER
 from .coordinator import XyeCoordinator
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.CLIMATE, Platform.SENSOR, Platform.SWITCH]
@@ -22,6 +24,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: XyeConfigEntry) -> bool:
         await bus.close()
         raise
     entry.runtime_data = coordinator
+    # The bus ends at the outdoor unit's X/Y/E port, which relays to the indoor units: the outdoor unit is the hub
+    # device and each indoor unit is reached through it (via_device_id). Not child devices: an indoor unit is a
+    # separate machine in its own room, with its own area, not a part of the outdoor unit.
+    outdoor = dr.async_get(hass).async_get_or_create_from_info(
+        config_entry_id=entry.entry_id,
+        device_info=dr.DeviceInfo(
+            identifiers={(DOMAIN, f"{entry.entry_id}_outdoor")},
+            translation_key="outdoor_unit",
+            manufacturer=MANUFACTURER,
+            model="VRF outdoor unit (XYE)",
+        ),
+    )
+    coordinator.outdoor_device_id = outdoor.id
 
     async def _close(_: Event) -> None:
         await bus.close()

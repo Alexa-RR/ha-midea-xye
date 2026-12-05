@@ -45,7 +45,11 @@ async def _climate(hass, service, **data):
 
 async def test_devices_and_state(hass, entry):
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
-    assert sorted(d.name for d in devices) == [f"Indoor unit {a}" for a in range(4)]
+    outdoor = next(d for d in devices if d.name == "Outdoor unit")
+    indoor = sorted((d for d in devices if d is not outdoor), key=lambda d: d.name)
+    assert [d.name for d in indoor] == [f"Indoor unit {a}" for a in range(4)]
+    assert all(d.via_device_id == outdoor.id for d in indoor)  # each indoor unit is reached through the outdoor unit
+    assert outdoor.via_device_id is None
     state = hass.states.get(CLIMATE_1)
     assert state.state == HVACMode.COOL
     assert state.attributes["temperature"] == 22 and state.attributes["current_temperature"] == 23.5

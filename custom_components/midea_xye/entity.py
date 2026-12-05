@@ -1,4 +1,4 @@
-"""The base entity: one indoor unit on the bus is one device."""
+"""The base entity: one indoor unit on the bus is one device, reached through the outdoor unit."""
 from __future__ import annotations
 
 from homeassistant.core import callback
@@ -26,6 +26,7 @@ class XyeEntity(CoordinatorEntity[XyeCoordinator]):
             translation_placeholders={"address": str(address)},
             manufacturer=MANUFACTURER,
             model="Indoor unit (XYE)",
+            via_device_id=coordinator.outdoor_device_id,
         )
 
     @property
