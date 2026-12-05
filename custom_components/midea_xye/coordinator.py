@@ -40,10 +40,10 @@ class Request:
 
     def taken(self, status: UnitStatus) -> bool:
         """Whether the unit reports this state (off is off, whatever its fan and flags; fan mode has no setpoint)."""
+        if self.mode == Mode.OFF:
+            return not status.powered
         if status.mode != self.mode:
             return False
-        if self.mode == Mode.OFF:
-            return True
         fan_ok = status.fan_auto if self.fan == Fan.AUTO else not status.fan_auto and status.fan_speed == self.fan
         setpoint_ok = self.mode == Mode.FAN or status.setpoint == self.setpoint
         return fan_ok and setpoint_ok and status.flags & KNOWN_FLAGS == self.flags

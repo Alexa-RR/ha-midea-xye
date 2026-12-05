@@ -90,7 +90,9 @@ class XyeClimate(XyeEntity, ClimateEntity):
 
     @property
     def hvac_mode(self) -> HVACMode | None:
-        return MODE_TO_HVAC.get(self.status.mode) if self.status else None
+        if self.status is None:
+            return None
+        return MODE_TO_HVAC.get(self.status.mode) if self.status.powered else HVACMode.OFF
 
     @property
     def native_current_temperature(self) -> float | None:

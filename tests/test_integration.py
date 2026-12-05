@@ -194,3 +194,9 @@ async def test_turning_off_is_taken_whatever_the_fan_reports(hass, entry, sim):
     sim.units[1].fan = 0x00  # off units report no fan
     await entry.runtime_data.async_refresh()
     assert hass.states.get(CLIMATE_1).state == HVACMode.OFF and not entry.runtime_data._requests
+
+
+async def test_a_mode_without_the_power_bit_is_off(hass, entry, sim):
+    sim.units[1].mode = 0x08  # cool, switching off: seen on a real VRF bus
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get(CLIMATE_1).state == HVACMode.OFF

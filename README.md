@@ -59,9 +59,10 @@ unit's real state is shown again and a warning is logged).
 
 ## Known limitations
 
-* Reverse engineered, and tested against a simulator so far: the temperature offset, the reply length (32 or 33
-  bytes) and the position of the mode flags in a set command differ between sources and are being confirmed on a
-  real VRF bus (`tools/xye_sniff.py`).
+* Reverse engineered. Confirmed on a real Midea mini VRF (through its outdoor unit's X/Y/E port): 32-byte replies,
+  the temperature offset, the modes (bit 7 is power), fan low/medium/high/auto (04/02/01/80; a wired controller's
+  finer fan steps are reported as the nearest of these) and set commands. Not yet confirmed: the position of the
+  eco/swing/aux-heat flags in a set command, which differs between sources.
 * VRF indoor units reportedly ignore follow-me (a room sensor as the unit's temperature); it is not implemented.
 * Timers, lock/unlock and the extended query are not implemented.
 * In auto mode some units report the mode they are running (cool or heat) instead of auto.

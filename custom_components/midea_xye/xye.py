@@ -50,6 +50,9 @@ class Command(IntEnum):
     UNLOCK = 0xCD
 
 
+MODE_POWER = 0x80  # bit 7 of the mode byte: a reply's mode without it is off (08 is seen while cool switches off)
+
+
 class Mode(IntEnum):
     OFF = 0x00
     AUTO = 0x80
@@ -180,6 +183,10 @@ class UnitStatus:
     protections: int
     ccm_comm_error: int
     raw: bytes
+
+    @property
+    def powered(self) -> bool:
+        return bool(self.mode & MODE_POWER)
 
     @property
     def has_swing(self) -> bool:
