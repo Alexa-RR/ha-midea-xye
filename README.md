@@ -125,7 +125,7 @@ automation:
 ## Development
 
 ```
-uv venv && uv pip install pytest-homeassistant-custom-component pytest-cov pytest-timeout "serialx>=1.15.1"
+uv venv && uv pip install pytest-homeassistant-custom-component pytest-cov pytest-timeout "serialx>=1.15.1" aiousbwatcher
 pytest
 ```
 
