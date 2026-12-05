@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to the XYE bus",
+        "description": "Home Assistant becomes the master of the Midea XYE bus, so remove any CCM central controller from the bus first. Wire the RS-485 adapter's A to X, B to Y and ground to E (never to a wired controller's HA/HB terminals).",
+        "data": {"device": "Serial port"},
+        "data_description": {"device": "The RS-485 adapter: a USB adapter, an ESPHome serial proxy, or socket://HOST:PORT for a transparent TCP bridge (4800 baud, 8N1)."}
+      },
+      "reconfigure": {
+        "title": "Change the serial port",
+        "description": "The bus is scanned again, and the units found replace the current list.",
+        "data": {"device": "Serial port"},
+        "data_description": {"device": "The RS-485 adapter: a USB adapter, an ESPHome serial proxy, or socket://HOST:PORT for a transparent TCP bridge (4800 baud, 8N1)."}
+      },
+      "troubleshoot": {
+        "title": "No indoor unit answered",
+        "description": "The port opened, but no indoor unit answered on any address. Check that:\n\n* A goes to X, B to Y and ground to E; swapping A and B is the most common mistake;\n* a transparent bridge is set to 4800 baud, 8N1, protocol None (transparent);\n* the indoor units are powered and their network address dials are set (0-63, each unit different).\n\nSubmit to try again."
+      },
+      "units": {
+        "title": "Indoor units found",
+        "description": "{count} indoor units answered, at addresses {units}. Each becomes a device; rename them after their rooms."
+      }
+    },
+    "progress": {
+      "scan": "Listening for another master, then asking every address (0-63) for an indoor unit. This takes about 20 seconds."
+    },
+    "error": {
+      "cannot_connect": "The serial port could not be opened.",
+      "another_master": "Another master (a CCM central controller?) is polling this bus. Only one master may transmit: remove it from the bus first.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This serial port is already set up."
+    }
+  },
+  "device": {
+    "indoor_unit": {"name": "Indoor unit {address}"}
+  },
+  "entity": {
+    "binary_sensor": {
+      "fault": {"name": "Fault"},
+      "defrost": {"name": "Defrost"},
+      "pump": {"name": "Condensate pump"},
+      "controls_locked": {"name": "Local controls locked"}
+    },
+    "sensor": {
+      "room_temperature": {"name": "Return air temperature"},
+      "coil_inlet_temperature": {"name": "Coil inlet temperature"},
+      "coil_outlet_temperature": {"name": "Coil outlet temperature"},
+      "outdoor_temperature": {"name": "Outdoor temperature"},
+      "current": {"name": "Current"},
+      "error_code": {"name": "Error code", "state": {"none": "None"}},
+      "protection_code": {"name": "Protection code", "state": {"none": "None"}}
+    },
+    "switch": {
+      "aux_heat": {"name": "Auxiliary heat"}
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {"message": "The XYE bus link failed: {error}"},
+    "another_master": {"message": "Another master is polling the XYE bus; not transmitting until it is removed."},
+    "no_reply": {"message": "No indoor unit on the XYE bus is answering."},
+    "unit_unavailable": {"message": "Indoor unit {address} is not answering."},
+    "write_failed": {"message": "Could not send the settings to indoor unit {address}: {error}"}
+  },
+  "issues": {
+    "another_master": {
+      "title": "Another master on the XYE bus",
+      "description": "{title} hears another master (probably a CCM central controller) polling the XYE bus. XYE has no arbitration, so Home Assistant stops transmitting while it is there. Disconnect the other master from X, Y and E; this repair clears itself once the bus has been quiet for a few seconds."
+    }
+  }
+}

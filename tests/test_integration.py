@@ -1,0 +1,150 @@
+"""The integration set up against the simulator: entities, control, unavailable units, another master, unload."""
+import asyncio
+
+import pytest
+
+from homeassistant.components.climate import (
+    ATTR_FAN_MODE,
+    ATTR_HVAC_MODE,
+    ATTR_PRESET_MODE,
+    ATTR_SWING_MODE,
+    DOMAIN as CLIMATE,
+    HVACMode,
+)
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE, CONF_DEVICE, STATE_UNAVAILABLE
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
+
+from custom_components.midea_xye.const import CONF_UNITS, DOMAIN
+from custom_components.midea_xye.diagnostics import async_get_config_entry_diagnostics
+from custom_components.midea_xye.xye import Mode
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from .conftest import url
+
+CLIMATE_1 = "climate.indoor_unit_1"
+
+
+@pytest.fixture
+async def entry(hass, sim, monkeypatch):
+    monkeypatch.setattr("custom_components.midea_xye.bus.RESPONSE_TIMEOUT", 0.2)
+    sim.units[1].mode = Mode.COOL
+    sim.units[1].setpoint = 22
+    entry = MockConfigEntry(domain=DOMAIN, title="Midea XYE", data={CONF_DEVICE: url(sim), CONF_UNITS: [0, 1, 2, 3]})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    yield entry
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def _climate(hass, service, **data):
+    await hass.services.async_call(CLIMATE, service, {ATTR_ENTITY_ID: CLIMATE_1, **data}, blocking=True)
+
+
+async def test_devices_and_state(hass, entry):
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    assert sorted(d.name for d in devices) == [f"Indoor unit {a}" for a in range(4)]
+    state = hass.states.get(CLIMATE_1)
+    assert state.state == HVACMode.COOL
+    assert state.attributes["temperature"] == 22 and state.attributes["current_temperature"] == 23.5
+    assert state.attributes["fan_mode"] == "auto" and state.attributes["swing_mode"] == "off"
+    assert hass.states.get("sensor.indoor_unit_1_coil_inlet_temperature").state == "12.0"
+    assert hass.states.get("sensor.indoor_unit_1_error_code").state == "none"
+    assert hass.states.get("binary_sensor.indoor_unit_1_fault").state == "off"
+
+
+async def test_control(hass, entry, sim):
+    await _climate(hass, "set_temperature", **{ATTR_TEMPERATURE: 25.4})
+    assert sim.units[1].setpoint == 25 and hass.states.get(CLIMATE_1).attributes["temperature"] == 25
+    await _climate(hass, "set_hvac_mode", **{ATTR_HVAC_MODE: HVACMode.HEAT})
+    assert sim.units[1].mode == Mode.HEAT and hass.states.get(CLIMATE_1).state == HVACMode.HEAT
+    await _climate(hass, "set_fan_mode", **{ATTR_FAN_MODE: "high"})
+    assert sim.sets[-1][2] == 0x01
+    await _climate(hass, "set_swing_mode", **{ATTR_SWING_MODE: "on"})
+    await _climate(hass, "set_preset_mode", **{ATTR_PRESET_MODE: "eco"})
+    assert sim.units[1].flags == 0x05
+    await _climate(hass, "turn_off")
+    assert hass.states.get(CLIMATE_1).state == HVACMode.OFF
+    await _climate(hass, "turn_on")
+    assert hass.states.get(CLIMATE_1).state == HVACMode.HEAT  # back to the last mode
+    # every set carried the whole state: setpoint 25 and the flags survived the later changes
+    assert sim.sets[-1] == (1, Mode.HEAT, 0x01, 25, 0x05)
+
+
+async def test_aux_heat_switch(hass, entry, sim):
+    from homeassistant.helpers import entity_registry as er
+
+    registry = er.async_get(hass)
+    entity_id = "switch.indoor_unit_1_auxiliary_heat"
+    assert registry.async_get(entity_id).disabled_by is not None
+    registry.async_update_entity(entity_id, disabled_by=None)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    await hass.services.async_call("switch", "turn_on", {ATTR_ENTITY_ID: entity_id}, blocking=True)
+    assert sim.units[1].flags == 0x02 and hass.states.get(entity_id).state == "on"
+    await hass.services.async_call("switch", "turn_off", {ATTR_ENTITY_ID: entity_id}, blocking=True)
+    assert sim.units[1].flags == 0
+
+
+async def test_unit_that_stops_answering_goes_unavailable(hass, entry, sim):
+    coordinator = entry.runtime_data
+    del sim.units[2]
+    for _ in range(3):
+        await coordinator.async_refresh()
+    assert hass.states.get("climate.indoor_unit_2").state == STATE_UNAVAILABLE
+    assert hass.states.get(CLIMATE_1).state == HVACMode.COOL
+    with pytest.raises(HomeAssistantError, match="unit 2 is not answering"):
+        await coordinator.async_set_unit(2, mode=Mode.COOL)
+
+
+async def test_write_failure_is_reported(hass, entry, sim):
+    sim.drop_next = 1
+    with pytest.raises(HomeAssistantError, match="indoor unit 1"):
+        await _climate(hass, "set_temperature", **{ATTR_TEMPERATURE: 20})
+
+
+async def test_another_master_stops_transmitting_and_raises_a_repair(hass, entry, sim):
+    sim.foreign_master = True
+    await asyncio.sleep(0.5)
+    sent = len(sim.requests)
+    await entry.runtime_data.async_refresh()
+    assert not entry.runtime_data.last_update_success
+    assert len(sim.requests) == sent  # nothing transmitted while the other master is there
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"another_master_{entry.entry_id}")
+    assert hass.states.get(CLIMATE_1).state == STATE_UNAVAILABLE
+    with pytest.raises(HomeAssistantError, match="Another master"):
+        await entry.runtime_data.async_set_unit(1, setpoint=20)
+    assert len(sim.requests) == sent
+
+
+async def test_setup_retries_when_nothing_answers(hass, sim, monkeypatch):
+    monkeypatch.setattr("custom_components.midea_xye.coordinator.MISSES_BEFORE_UNAVAILABLE", 1)
+    monkeypatch.setattr("custom_components.midea_xye.bus.RESPONSE_TIMEOUT", 0.05)
+    sim.units.clear()
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_DEVICE: url(sim), CONF_UNITS: [0]})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_setup_retries_when_the_port_is_gone(hass):
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_DEVICE: "socket://127.0.0.1:1", CONF_UNITS: [0]})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_diagnostics(hass, entry):
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["units"]["1"]["setpoint"] == 22 and diag["units"]["1"]["raw"].startswith("aa c0")
+    assert diag["bus"]["recent_frames"]
+
+
+async def test_unload(hass, entry):
+    bus = entry.runtime_data.bus
+    assert bus.connected
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert entry.state is ConfigEntryState.NOT_LOADED
+    assert not bus.connected

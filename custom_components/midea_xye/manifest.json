@@ -1,0 +1,16 @@
+{
+  "domain": "midea_xye",
+  "name": "Midea AC over XYE",
+  "categories": ["climate.heat_pumps_air_conditioning"],
+  "codeowners": ["@Alexa-RR"],
+  "config_flow": true,
+  "connectivity": ["serial"],
+  "dependencies": ["usb"],
+  "documentation": "https://github.com/Alexa-RR/ha-midea-xye",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Alexa-RR/ha-midea-xye/issues",
+  "loggers": ["serialx"],
+  "requirements": ["serialx==1.15.1"],
+  "version": "0.1.0"
+}
