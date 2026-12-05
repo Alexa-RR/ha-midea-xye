@@ -80,9 +80,10 @@ class Profile:
     """The points the reverse-engineered sources disagree on; to be confirmed from a capture of the real bus.
 
     * ``temp_offset``: temperatures are ``(raw - offset) / 2`` °C; 0x28 (HomeOps, mdrobnak, and Midea's own CCM-18A
-      gateway table: "0~240 = -20~100 °C") or 0x30 (codeberg, Bunicutz); VRF units reportedly differ again.
+      gateway table: "0~240 = -20~100 °C") or 0x30 (codeberg, Bunicutz). 0x28 is confirmed on a Midea mini VRF.
     * ``set_flags_index``: the mode flags of a set request are byte 11 (HomeOps, Bunicutz; timers at 9 and 10) or
-      byte 9 (codeberg; timers at 10 and 11).
+      byte 9 (codeberg; timers at 10 and 11). Byte 11 is confirmed on a Midea mini VRF: swing sent there was taken,
+      and no timer was set.
     """
 
     temp_offset: int = 0x28

@@ -61,8 +61,8 @@ unit's real state is shown again and a warning is logged).
 
 * Reverse engineered. Confirmed on a real Midea mini VRF (through its outdoor unit's X/Y/E port): 32-byte replies,
   the temperature offset, the modes (bit 7 is power), fan low/medium/high/auto (04/02/01/80; a wired controller's
-  finer fan steps are reported as the nearest of these) and set commands. Not yet confirmed: the position of the
-  eco/swing/aux-heat flags in a set command, which differs between sources.
+  finer fan steps are reported as the nearest of these), set commands and swing. Eco and auxiliary heat use the same
+  byte as swing but have not been tried on a real unit yet.
 * VRF indoor units reportedly ignore follow-me (a room sensor as the unit's temperature); it is not implemented.
 * Timers, lock/unlock and the extended query are not implemented.
 * In auto mode some units report the mode they are running (cool or heat) instead of auto.
