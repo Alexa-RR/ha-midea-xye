@@ -19,3 +19,5 @@ REQUEST_HOLD = 25.0  # s
 LISTEN_SECONDS = 1.5  # listening for another master before transmitting for the first time
 
 ISSUE_ANOTHER_MASTER = "another_master"
+
+CONF_ROOM_SENSORS = "room_sensors"  # options: {str(address): temperature sensor entity id}

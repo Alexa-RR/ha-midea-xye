@@ -124,6 +124,9 @@
           "pe": "PE: Reserved",
           "pf": "PF: Other protection"
         }
+      },
+      "unit_setpoint": {
+        "name": "Unit setpoint"
       }
     },
     "switch": {
@@ -147,12 +150,39 @@
     },
     "write_failed": {
       "message": "Could not send the settings to indoor unit {address}: {error}"
+    },
+    "range_too_narrow": {
+      "message": "The low and high temperatures must be at least {range} °C apart."
     }
   },
   "issues": {
     "another_master": {
       "title": "Another master on the XYE bus",
       "description": "{title} hears another master (probably a CCM central controller) polling the XYE bus. XYE has no arbitration, so Home Assistant stops transmitting while it is there. Disconnect the other master from X, Y and E; this repair clears itself once the bus has been quiet for a few seconds."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Room sensor",
+        "description": "Choose the indoor unit to set a room temperature sensor for.",
+        "data": {
+          "unit": "Indoor unit"
+        },
+        "data_description": {
+          "unit": "Units are listed by their device names."
+        }
+      },
+      "room_sensor": {
+        "title": "Room sensor",
+        "description": "The unit measures the temperature where it is (often near the ceiling). With a sensor in the room, the thermostat shows the room's temperature and shifts the unit's setpoint so the room reaches the target. Leave empty to use the unit's own sensor.",
+        "data": {
+          "room_sensor": "Temperature sensor"
+        },
+        "data_description": {
+          "room_sensor": "A temperature sensor in the same room, at about the height people are."
+        }
+      }
     }
   }
 }

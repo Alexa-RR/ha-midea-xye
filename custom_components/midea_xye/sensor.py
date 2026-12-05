@@ -43,6 +43,14 @@ def _temperature(key: str, value: Callable[[UnitStatus], float | None], **kw) ->
 
 SENSORS: tuple[XyeSensorDescription, ...] = (
     _temperature("room_temperature", lambda s: s.room_temperature, entity_registry_enabled_default=False),
+    XyeSensorDescription(  # what the unit itself is set to: with a room sensor, shifted from the thermostat's target
+        key="unit_setpoint",
+        translation_key="unit_setpoint",
+        value=lambda s: s.setpoint,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
     _temperature("coil_inlet_temperature", lambda s: s.coil_inlet_temperature, entity_category=EntityCategory.DIAGNOSTIC),
     _temperature("coil_outlet_temperature", lambda s: s.coil_outlet_temperature, entity_category=EntityCategory.DIAGNOSTIC),
     _temperature(

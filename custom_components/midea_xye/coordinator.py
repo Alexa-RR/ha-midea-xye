@@ -130,6 +130,10 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
             raise UpdateFailed(translation_domain=DOMAIN, translation_key="no_reply")
         return data
 
+    def pending(self, address: int) -> bool:
+        """Whether a setting sent to the unit is still on its way (not reported by the unit yet)."""
+        return address in self._requests
+
     def _silent(self, address: int) -> bool:
         return time.monotonic() - self._last_answer[address] >= const.UNAVAILABLE_AFTER
 

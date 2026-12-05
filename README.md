@@ -41,7 +41,8 @@ page once it has stopped answering.
 
 | Entity | Notes |
 |---|---|
-| Climate | Off, auto, cool, heat, dry, fan only; setpoint (17-30 °C, 16-32 °C on units that report the extended range); fan auto/low/medium/high; eco preset; swing (on units that report it) |
+| Climate | Off, heat/cool (see below), auto, cool, heat, dry, fan only; heating/cooling/idle status; setpoint (17-30 °C, 16-32 °C on units that report the extended range); fan auto/low/medium/high; eco preset; swing (on units that report it) |
+| Unit setpoint | What the unit itself is set to (diagnostic); differs from the target with a room sensor |
 | Coil inlet / outlet temperature | T2A and T2B (diagnostic) |
 | Return air temperature | T1, also the climate's current temperature (disabled by default) |
 | Outdoor temperature | T3 (disabled by default; VRF indoor units do not report it) |
@@ -57,6 +58,33 @@ On a VRF the outdoor unit answers for the indoor units from its own copy of thei
 every 12.6 seconds. So a change made at a wall controller shows in Home Assistant after up to about 15 seconds, and a
 setting sent from Home Assistant is held on screen until the unit reports it (if it has not after 25 seconds, the
 unit's real state is shown again and a warning is logged).
+
+## Thermostat features
+
+The climate entity works like a smart thermostat on top of the unit's own control. The unit keeps regulating itself;
+Home Assistant only chooses what to ask of it.
+
+**Heat/cool.** Set a low and a high temperature (say 20–24 °C, at least 2 °C apart). Below the range the unit heats
+to the low end, above it cools to the high end, and inside it keeps what it is doing and rests. It changes between
+heating and cooling only once the room is 1 °C past the other end, so it does not flip back and forth. Setting a
+single temperature (by voice, say) while in heat/cool makes a range of ±1 °C around it.
+
+**Room sensor.** The unit measures the air it draws in, often near the ceiling, which can be a few degrees off from
+where people are. In the integration's **Configure**, pick an indoor unit and a temperature sensor in its room. The
+climate entity then shows the room's temperature, and the target is the room's: the unit's own setpoint is shifted by
+the difference between its sensor and the room's (at most 5 °C, in whole degrees, at most every 2 minutes), so the room
+reaches the target. The **Unit setpoint** sensor shows what the unit is actually set to. If the room sensor goes
+unavailable, the unit's own temperature is used meanwhile.
+
+**Status.** The climate entity shows heating, cooling, drying, idle, fan, defrosting or off, from the indoor coil
+against the air (more than 4 °C apart means it is moving heat).
+
+**The wall controller wins.** A change made at a unit's wall controller or remote ends heat/cool for that unit and is
+left as it is (with a room sensor, the setpoint set at the wall becomes the room's target).
+
+On a VRF, one outdoor unit serves every indoor unit and runs either heating or cooling, not both at once. If one room
+asks for heat while another asks for cooling, the outdoor unit decides (usually by priority or by whichever came
+first) and the other unit waits, so heat/cool works best with similar ranges in every room.
 
 ## Examples
 
@@ -99,10 +127,11 @@ automation:
   the temperature offset, the modes (bit 7 is power), fan low/medium/high/auto (04/02/01/80; a wired controller's
   finer fan steps are reported as the nearest of these), set commands and swing. Eco and auxiliary heat use the same
   byte as swing but have not been tried on a real unit yet.
-* VRF indoor units reportedly ignore follow-me (a room sensor as the unit's temperature); it is not implemented.
+* VRF indoor units reportedly ignore follow-me (a room sensor sent to the unit), so the room sensor feature shifts
+  the unit's setpoint from Home Assistant instead.
 * Timers, lock/unlock and the extended query are not implemented.
 * In auto mode some units report the mode they are running (cool or heat) instead of auto.
-* Units added after setup appear after a rescan (Reconfigure); devices of removed units have to be deleted by hand.
+* Units added after setup appear after a rescan (Reconfigure).
 
 ## Troubleshooting
 
