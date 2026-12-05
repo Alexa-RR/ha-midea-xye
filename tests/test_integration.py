@@ -236,3 +236,10 @@ async def test_only_a_unit_that_is_gone_can_be_deleted(hass, entry, sim, monkeyp
     monkeypatch.setattr("custom_components.midea_xye.const.UNAVAILABLE_AFTER", 0)
     await entry.runtime_data.async_refresh()
     assert await async_remove_config_entry_device(hass, entry, devices["Indoor unit 1"])
+
+
+async def test_error_code_states_are_lowercase_keys(hass, entry, sim):
+    sim.units[1].errors = 0x0102  # E1 and E8: the lowest is shown
+    await entry.runtime_data.async_refresh()
+    state = hass.states.get("sensor.indoor_unit_1_error_code")
+    assert state.state == "e1" and "e1" in state.attributes["options"]

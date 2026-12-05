@@ -90,7 +90,7 @@ automation:
     actions:
       - action: notify.notify
         data:
-          message: "Bedroom AC: {{ states('sensor.bedroom_error_code') }}"
+          message: "Bedroom AC: {{ state_translated('sensor.bedroom_error_code') }}"
 ```
 
 ## Known limitations

@@ -64,17 +64,17 @@ SENSORS: tuple[XyeSensorDescription, ...] = (
     XyeSensorDescription(
         key="error_code",
         translation_key="error_code",
-        value=lambda s: (s.error_codes or ["none"])[0],
+        value=lambda s: (s.error_codes or ["none"])[0].lower(),
         device_class=SensorDeviceClass.ENUM,
-        options=["none", *CODES[:16]],
+        options=["none", *(c.lower() for c in CODES[:16])],  # state keys must be lowercase
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     XyeSensorDescription(
         key="protection_code",
         translation_key="protection_code",
-        value=lambda s: (s.protection_codes or ["none"])[0],
+        value=lambda s: (s.protection_codes or ["none"])[0].lower(),
         device_class=SensorDeviceClass.ENUM,
-        options=["none", *CODES[16:]],
+        options=["none", *(c.lower() for c in CODES[16:])],
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
 )
