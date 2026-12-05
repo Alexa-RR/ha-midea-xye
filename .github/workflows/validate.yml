@@ -34,5 +34,9 @@ jobs:
         with:
           python-version: "3.14"
           activate-environment: true
-      - run: uv pip install pytest-homeassistant-custom-component pytest-cov pytest-timeout "serialx>=1.15.1" aiousbwatcher  # aiousbwatcher: the usb dependency
+      # The test package may still pin an older Home Assistant than the 2026.11 this integration needs; override it.
+      # aiousbwatcher is the requirement of the usb dependency.
+      - run: |
+          echo "homeassistant>=2026.11.3" > overrides.txt
+          uv pip install --override overrides.txt pytest-homeassistant-custom-component pytest-cov pytest-timeout "serialx>=1.15.1" aiousbwatcher
       - run: python -m pytest -q --timeout 60 --cov=custom_components --cov-report=term-missing
