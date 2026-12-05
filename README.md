@@ -49,8 +49,13 @@ To remove it: **⋮ → Delete**; nothing is left on the units.
 | Fault, defrost, condensate pump, local controls locked | Binary sensors (diagnostic) |
 | Auxiliary heat | Switch, disabled by default (not every unit has a heater) |
 
-The units are polled every 10 seconds; a unit that misses three polls goes unavailable on its own. Settings are sent
-as the unit's complete state, once (never retried), and the unit's reply updates Home Assistant at once.
+The units are polled every 2 seconds; a unit that has not answered for 30 seconds goes unavailable on its own.
+Settings are sent as the unit's complete state, once (never retried), and show in Home Assistant at once.
+
+On a VRF the outdoor unit answers for the indoor units from its own copy of their state, which it refreshes about
+every 12.6 seconds. So a change made at a wall controller shows in Home Assistant after up to about 15 seconds, and a
+setting sent from Home Assistant is held on screen until the unit reports it (if it has not after 25 seconds, the
+unit's real state is shown again and a warning is logged).
 
 ## Known limitations
 

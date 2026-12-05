@@ -52,6 +52,9 @@ class XyeSimulator:
     drop_next: int = 0
     late_reply_next: float = 0.0
     foreign_master: bool = False
+    # Like a VRF outdoor unit, which passes a set on to the indoor unit and reports it only after its next refresh:
+    # a set is applied this many seconds later (its reply still shows the old state); None ignores sets altogether.
+    apply_delay: float | None = 0.0
 
     def __post_init__(self) -> None:
         self._server: asyncio.Server | None = None
@@ -121,11 +124,10 @@ class XyeSimulator:
         if command == Command.SET:
             flags = frame[self.profile.set_flags_index]
             self.sets.append((address, frame[6], frame[7], frame[8], flags))
-            unit.mode = frame[6]
-            unit.fan = frame[7] if frame[7] != 0x80 else 0x80 | (unit.fan & 0x0F or 0x02)
-            if frame[8] != 0xFF:
-                unit.setpoint = frame[8]
-            unit.flags = flags
+            if self.apply_delay == 0:
+                self._apply(unit, frame, flags)
+            elif self.apply_delay is not None:
+                self._later(self.apply_delay, self._apply, unit, frame, flags)
         elif command != Command.QUERY:
             return
         if self.drop_next:
@@ -135,8 +137,20 @@ class XyeSimulator:
         delay = self.reply_delay
         if self.late_reply_next:
             delay, self.late_reply_next = self.late_reply_next, 0.0
-        self._timers = {t for t in self._timers if not t.cancelled() and t.when() > asyncio.get_running_loop().time()}
-        self._timers.add(asyncio.get_running_loop().call_later(delay, self._broadcast, reply))
+        self._later(delay, self._broadcast, reply)
+
+    @staticmethod
+    def _apply(unit: SimUnit, frame: bytes, flags: int) -> None:
+        unit.mode = frame[6]
+        unit.fan = frame[7] if frame[7] != 0x80 else 0x80 | (unit.fan & 0x0F or 0x02)
+        if frame[8] != 0xFF:
+            unit.setpoint = frame[8]
+        unit.flags = flags
+
+    def _later(self, delay: float, callback, *args) -> None:
+        loop = asyncio.get_running_loop()
+        self._timers = {t for t in self._timers if not t.cancelled() and t.when() > loop.time()}
+        self._timers.add(loop.call_later(delay, callback, *args))
 
     def _raw_temp(self, value: float | None) -> int:
         return 0xFF if value is None else int(round(value * 2 + self.profile.temp_offset))

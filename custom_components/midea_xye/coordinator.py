@@ -1,6 +1,8 @@
 """Polls the indoor units on the bus and sends their settings."""
 from __future__ import annotations
 
+from dataclasses import dataclass, replace
+import time
 from typing import TYPE_CHECKING
 
 from homeassistant.core import HomeAssistant
@@ -9,7 +11,8 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .bus import XyeBus, XyeConnectionError, XyeError, XyeForeignMaster, XyeProtocolError, XyeTimeout
-from .const import CONF_UNITS, DOMAIN, ISSUE_ANOTHER_MASTER, LOGGER, MISSES_BEFORE_UNAVAILABLE, SCAN_INTERVAL
+from . import const
+from .const import CONF_UNITS, DOMAIN, ISSUE_ANOTHER_MASTER, LOGGER, SCAN_INTERVAL
 from .xye import FLAG_AUX_HEAT, FLAG_ECO, FLAG_SWING, Fan, Mode, UnitStatus
 
 if TYPE_CHECKING:
@@ -23,6 +26,37 @@ def fan_of(status: UnitStatus) -> Fan:
     if status.fan_auto:
         return Fan.AUTO
     return {1: Fan.HIGH, 2: Fan.MEDIUM}.get(status.fan_speed, Fan.LOW)
+
+
+@dataclass(frozen=True, slots=True)
+class Request:
+    """A state sent to a unit, shown until the unit reports it."""
+
+    mode: Mode
+    fan: Fan
+    setpoint: int
+    flags: int
+    until: float  # time.monotonic() after which the unit's real state is shown again
+
+    def taken(self, status: UnitStatus) -> bool:
+        """Whether the unit reports this state (off is off, whatever its fan and flags; fan mode has no setpoint)."""
+        if status.mode != self.mode:
+            return False
+        if self.mode == Mode.OFF:
+            return True
+        fan_ok = status.fan_auto if self.fan == Fan.AUTO else not status.fan_auto and status.fan_speed == self.fan
+        setpoint_ok = self.mode == Mode.FAN or status.setpoint == self.setpoint
+        return fan_ok and setpoint_ok and status.flags & KNOWN_FLAGS == self.flags
+
+    def shown_over(self, status: UnitStatus) -> UnitStatus:
+        """The unit's status with this request's settings in place of the reported ones."""
+        return replace(
+            status,
+            mode=self.mode,
+            fan=Fan.AUTO | status.fan_speed if self.fan == Fan.AUTO else self.fan,
+            setpoint=status.setpoint if self.mode == Mode.FAN else self.setpoint,
+            flags=status.flags & ~KNOWN_FLAGS | self.flags,
+        )
 
 
 class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
@@ -42,7 +76,8 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
         )
         self.bus = bus
         self.addresses: list[int] = list(entry.data[CONF_UNITS])
-        self._misses = dict.fromkeys(self.addresses, 0)
+        self._last_answer = dict.fromkeys(self.addresses, time.monotonic())
+        self._requests: dict[int, Request] = {}
         self.outdoor_device_id: str | None = None  # the hub device, registered at setup
         bus.on_foreign_master = self._foreign_master_heard
 
@@ -69,7 +104,7 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
         answered = False
         for address in self.addresses:
             try:
-                data[address] = await self.bus.query(address)
+                status = await self.bus.query(address)
             except XyeForeignMaster as err:
                 raise UpdateFailed(translation_domain=DOMAIN, translation_key="another_master") from err
             except XyeConnectionError as err:
@@ -77,18 +112,37 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
                     translation_domain=DOMAIN, translation_key="cannot_connect", translation_placeholders={"error": str(err)}
                 ) from err
             except (XyeTimeout, XyeProtocolError) as err:
-                self._misses[address] += 1
-                LOGGER.debug("Unit %s: %s (%s in a row)", address, err, self._misses[address])
-                if self._misses[address] >= MISSES_BEFORE_UNAVAILABLE:
+                LOGGER.debug("Unit %s: %s", address, err)
+                if self._silent(address):
                     data[address] = None
+                    self._requests.pop(address, None)
             else:
                 answered = True
-                self._misses[address] = 0
+                self._last_answer[address] = time.monotonic()
+                data[address] = self._shown(address, status)
         if not self.bus.foreign_master_active:
             ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
-        if not answered and all(m >= MISSES_BEFORE_UNAVAILABLE for m in self._misses.values()):
+        if not answered and all(self._silent(address) for address in self.addresses):
             raise UpdateFailed(translation_domain=DOMAIN, translation_key="no_reply")
         return data
+
+    def _silent(self, address: int) -> bool:
+        return time.monotonic() - self._last_answer[address] >= const.UNAVAILABLE_AFTER
+
+    def _shown(self, address: int, status: UnitStatus) -> UnitStatus:
+        """What Home Assistant shows for a unit: its reported status, or a setting sent to it that it has not
+        reported yet (a VRF outdoor unit passes it on and refreshes its copy of the unit's state only every ~12 s)."""
+        request = self._requests.get(address)
+        if request is None:
+            return status
+        if request.taken(status):
+            del self._requests[address]
+            return status
+        if time.monotonic() < request.until:
+            return request.shown_over(status)
+        del self._requests[address]
+        LOGGER.warning("Indoor unit %s did not take the setting sent to it; showing its own state again", address)
+        return status
 
     async def async_set_unit(
         self,
@@ -105,15 +159,17 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="unit_unavailable", translation_placeholders={"address": str(address)}
             )
-        if mode is None:
-            mode = Mode(status.mode) if status.mode in Mode._value2member_map_ else Mode.OFF
+        # status is what Home Assistant shows, so a change made while an earlier one is still on its way builds on it
+        request = Request(
+            mode=mode if mode is not None else Mode(status.mode) if status.mode in Mode._value2member_map_ else Mode.OFF,
+            fan=fan_of(status) if fan is None else fan,
+            setpoint=setpoint if setpoint is not None else (status.setpoint or 24),
+            flags=(status.flags if flags is None else flags) & KNOWN_FLAGS,
+            until=time.monotonic() + const.REQUEST_HOLD,
+        )
         try:
             new = await self.bus.set_state(
-                address,
-                mode=mode,
-                fan=fan_of(status) if fan is None else fan,
-                setpoint=setpoint if setpoint is not None else (status.setpoint or 24),
-                flags=(status.flags if flags is None else flags) & KNOWN_FLAGS,
+                address, mode=request.mode, fan=request.fan, setpoint=request.setpoint, flags=request.flags
             )
         except XyeForeignMaster as err:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="another_master") from err
@@ -123,5 +179,6 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
                 translation_key="write_failed",
                 translation_placeholders={"address": str(address), "error": str(err)},
             ) from err
-        self._misses[address] = 0
-        self.async_set_updated_data({**(self.data or {}), address: new})
+        self._last_answer[address] = time.monotonic()
+        self._requests[address] = request
+        self.async_set_updated_data({**(self.data or {}), address: self._shown(address, new)})

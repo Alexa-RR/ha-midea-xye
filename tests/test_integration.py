@@ -92,11 +92,13 @@ async def test_aux_heat_switch(hass, entry, sim):
     assert sim.units[1].flags == 0
 
 
-async def test_unit_that_stops_answering_goes_unavailable(hass, entry, sim):
+async def test_unit_that_stops_answering_goes_unavailable(hass, entry, sim, monkeypatch):
     coordinator = entry.runtime_data
     del sim.units[2]
-    for _ in range(3):
-        await coordinator.async_refresh()
+    await coordinator.async_refresh()
+    assert hass.states.get("climate.indoor_unit_2").state != STATE_UNAVAILABLE  # one miss is not enough
+    monkeypatch.setattr("custom_components.midea_xye.const.UNAVAILABLE_AFTER", 0)
+    await coordinator.async_refresh()
     assert hass.states.get("climate.indoor_unit_2").state == STATE_UNAVAILABLE
     assert hass.states.get(CLIMATE_1).state == HVACMode.COOL
     with pytest.raises(HomeAssistantError, match="unit 2 is not answering"):
@@ -124,7 +126,7 @@ async def test_another_master_stops_transmitting_and_raises_a_repair(hass, entry
 
 
 async def test_setup_retries_when_nothing_answers(hass, sim, monkeypatch):
-    monkeypatch.setattr("custom_components.midea_xye.coordinator.MISSES_BEFORE_UNAVAILABLE", 1)
+    monkeypatch.setattr("custom_components.midea_xye.const.UNAVAILABLE_AFTER", 0)
     monkeypatch.setattr("custom_components.midea_xye.bus.RESPONSE_TIMEOUT", 0.05)
     sim.units.clear()
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_DEVICE: url(sim), CONF_UNITS: [0]})
@@ -152,3 +154,43 @@ async def test_unload(hass, entry):
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
     assert not bus.connected
+
+
+async def test_a_setting_shows_at_once_and_holds_until_the_unit_reports_it(hass, entry, sim):
+    """Like a VRF outdoor unit: the set's reply and the next polls still show the old state for a while."""
+    sim.apply_delay = 0.5
+    await _climate(hass, "set_temperature", **{ATTR_TEMPERATURE: 26})
+    assert hass.states.get(CLIMATE_1).attributes["temperature"] == 26  # at once, from the request
+    await _climate(hass, "set_fan_mode", **{ATTR_FAN_MODE: "high"})  # a second change builds on the first
+    assert sim.sets[-1] == (1, Mode.COOL, 0x01, 26, 0)
+    coordinator = entry.runtime_data
+    await coordinator.async_refresh()
+    assert sim.units[1].setpoint == 22  # the unit still reports the old state...
+    state = hass.states.get(CLIMATE_1)
+    assert state.attributes["temperature"] == 26 and state.attributes["fan_mode"] == "high"  # ...not shown
+    await asyncio.sleep(0.6)
+    await coordinator.async_refresh()
+    assert sim.units[1].setpoint == 26 and not coordinator._requests  # taken: the unit's own state from here on
+    sim.units[1].setpoint = 23  # a change at the wall controller shows as usual
+    await coordinator.async_refresh()
+    assert hass.states.get(CLIMATE_1).attributes["temperature"] == 23
+
+
+async def test_a_setting_the_unit_never_takes_is_dropped(hass, entry, sim, caplog):
+    from dataclasses import replace
+
+    sim.apply_delay = None
+    await _climate(hass, "set_temperature", **{ATTR_TEMPERATURE: 27})
+    assert hass.states.get(CLIMATE_1).attributes["temperature"] == 27
+    coordinator = entry.runtime_data
+    coordinator._requests[1] = replace(coordinator._requests[1], until=0)  # the hold has run out
+    await coordinator.async_refresh()
+    assert hass.states.get(CLIMATE_1).attributes["temperature"] == 22
+    assert "did not take the setting" in caplog.text
+
+
+async def test_turning_off_is_taken_whatever_the_fan_reports(hass, entry, sim):
+    await _climate(hass, "turn_off")
+    sim.units[1].fan = 0x00  # off units report no fan
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get(CLIMATE_1).state == HVACMode.OFF and not entry.runtime_data._requests
