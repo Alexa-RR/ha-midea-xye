@@ -108,6 +108,7 @@ class XyeSimulator:
             pass
         finally:
             self._writers.discard(writer)
+            writer.close()
 
     async def _handle(self, frame: bytes) -> None:
         if len(frame) != 16:

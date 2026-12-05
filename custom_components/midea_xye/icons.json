@@ -1,0 +1,18 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "defrost": {"default": "mdi:snowflake-melt"},
+      "pump": {"default": "mdi:water-pump"},
+      "controls_locked": {"default": "mdi:lock-open-variant", "state": {"on": "mdi:lock"}}
+    },
+    "sensor": {
+      "coil_inlet_temperature": {"default": "mdi:coolant-temperature"},
+      "coil_outlet_temperature": {"default": "mdi:coolant-temperature"},
+      "error_code": {"default": "mdi:alert-circle-outline", "state": {"none": "mdi:check-circle-outline"}},
+      "protection_code": {"default": "mdi:shield-alert-outline", "state": {"none": "mdi:shield-check-outline"}}
+    },
+    "switch": {
+      "aux_heat": {"default": "mdi:radiator", "state": {"off": "mdi:radiator-off"}}
+    }
+  }
+}
