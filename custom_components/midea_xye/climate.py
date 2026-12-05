@@ -85,7 +85,7 @@ class XyeClimate(XyeEntity, RestoreClimate):
         self._target: float | None = None  # with a room sensor: the room's target (the unit's setpoint is shifted)
         self._last_on = HVACMode.AUTO
         self._sent: Plan | None = None  # the last mode and setpoint Home Assistant chose for the unit
-        self._last_adjust = 0.0
+        self._last_adjust: float | None = None  # monotonic time of the last setpoint change Home Assistant made
         self._control_lock = asyncio.Lock()
 
     # -- lifecycle ----------------------------------------------------------------------------------------------
@@ -287,7 +287,8 @@ class XyeClimate(XyeEntity, RestoreClimate):
             # what the unit has is what Home Assistant wants: a change from here on was made at the unit
             self._sent = Plan(wanted.mode, status.setpoint, wanted.wanted)
             return
-        if not (mode_change or now) and time.monotonic() - self._last_adjust < ADJUST_INTERVAL:
+        recent = self._last_adjust is not None and time.monotonic() - self._last_adjust < ADJUST_INTERVAL
+        if recent and not (mode_change or now):
             return
         try:
             await self.coordinator.async_set_unit(self.address, mode=wanted.mode, setpoint=wanted.setpoint)
