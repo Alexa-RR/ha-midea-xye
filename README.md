@@ -125,8 +125,7 @@ automation:
 ## Development
 
 ```
-echo "homeassistant>=2026.11.3" > overrides.txt  # the test package may still pin an older Home Assistant
-uv venv && uv pip install --override overrides.txt pytest-homeassistant-custom-component pytest-cov pytest-timeout "serialx>=1.15.1" aiousbwatcher
+uv venv --python 3.14 && uv pip sync requirements_test.txt
 pytest
 ```
 
