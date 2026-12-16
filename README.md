@@ -1,13 +1,14 @@
 # Midea AC over XYE – Home Assistant custom integration
 
 > **Unofficial and experimental. Provided "as is", without any warranty; use it at your own risk.** It controls air
-> conditioners through XYE, an undocumented protocol: everything here is reverse engineered and was tested on a single
-> Midea mini VRF. Not affiliated with Midea. See [Disclaimer](#disclaimer).
+> conditioners through XYE, an undocumented protocol: I reverse engineered everything here from other people's notes
+> and tested it on a single system, my own Midea mini VRF. I am not affiliated with Midea. See
+> [Disclaimer](#disclaimer).
 
-> **Your CCM central controller may not work again afterwards.** In the author's testing, a CCM15 that was
-> disconnected while an RS-485 adapter was tried on its bus stopped working: when it was reconnected it no longer saw
-> any indoor unit, then dropped off the network, and a factory reset did not bring it back. The cause is not known
-> (the indoor and outdoor units were not affected). Only replace a CCM if you are prepared to lose it.
+> **Your CCM central controller may not work again afterwards.** When I tested this, I disconnected my CCM15 and tried
+> an RS-485 adapter on its bus. When I reconnected the CCM15, it no longer saw any indoor unit, then dropped off the
+> network, and a factory reset did not bring it back. I do not know why (my indoor and outdoor units were not
+> affected). Only replace your CCM if you are prepared to lose it.
 
 Home Assistant becomes the master of a Midea **XYE** bus: the RS-485 line (terminals **X**, **Y**, **E**) that Midea
 VRF and ducted indoor units use to talk to a CCM central controller. Every indoor unit on the bus becomes a device
