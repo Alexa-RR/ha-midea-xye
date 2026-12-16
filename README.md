@@ -39,9 +39,16 @@ cloud.
 
 Home Assistant 2026.11 or later.
 
-1. In HACS, search for **Midea AC over XYE**, download it and restart Home Assistant. (Until it is in the HACS
-   catalog, add this repository as a custom repository first, category *Integration*.)
-2. **Settings → Devices & services → Add integration → Midea AC over XYE.** Pick the serial port, or type
+1. In HACS, search for **Midea AC over XYE**, download it and restart Home Assistant. Or open it directly:
+
+   [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Alexa-RR&repository=ha-midea-xye&category=integration)
+
+   (Until it is in the HACS catalog, add this repository as a custom repository first, category *Integration*.)
+2. Add the integration:
+
+   [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=midea_xye)
+
+   or **Settings → Devices & services → Add integration → Midea AC over XYE.** Pick the serial port, or type
    `socket://HOST:PORT` for a TCP bridge.
 3. The integration listens for another master, then asks every address (about 20 s) and lists the indoor units that
    answered. Each becomes a device named "Indoor unit *N*", connected via an "Outdoor unit" device (on a VRF the
