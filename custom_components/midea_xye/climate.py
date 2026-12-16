@@ -38,7 +38,7 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 
 from . import XyeConfigEntry
 from .const import CONF_ROOM_SENSORS, DOMAIN, LOGGER
-from .coordinator import XyeCoordinator
+from .coordinator import XyeCoordinator, fan_of
 from .entity import XyeEntity
 from .thermostat import ADJUST_INTERVAL, MIN_RANGE, Plan, action, needs_change, plan
 from .xye import FLAG_ECO, FLAG_SWING, Fan, Mode
@@ -210,9 +210,9 @@ class XyeClimate(XyeEntity, RestoreClimate):
     def fan_mode(self) -> str | None:
         if (status := self.status) is None:
             return None
-        if status.fan_auto:
-            return FAN_AUTO
-        return {1: FAN_HIGH, 2: FAN_MEDIUM}.get(status.fan_speed, FAN_LOW)
+        # a unit that is off (or whose fan is idle) reports no speed: show the one it last had, else unknown
+        fan = fan_of(status) or self.coordinator.known(self.address).fan
+        return None if fan is None else FAN_TO_HA[fan]
 
     @property
     def preset_mode(self) -> str | None:

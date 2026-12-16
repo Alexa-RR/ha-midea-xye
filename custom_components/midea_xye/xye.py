@@ -144,15 +144,16 @@ def build_set(
     *,
     mode: Mode,
     fan: Fan,
-    setpoint: int,
+    setpoint: int | None,
     flags: int = 0,
     profile: Profile = DEFAULT_PROFILE,
 ) -> bytes:
-    """A set request with the unit's complete state (a set is not a partial update). Timers are left off."""
+    """A set request with the unit's complete state (a set is not a partial update). Timers are left off. A setpoint
+    of None (only when switching off, and in fan mode) is sent as 0xFF, the value a unit reports when it has none."""
     payload = bytearray(7)
     payload[0] = mode
     payload[1] = fan
-    payload[2] = SETPOINT_FAN_MODE if mode == Mode.FAN else setpoint
+    payload[2] = SETPOINT_FAN_MODE if mode == Mode.FAN or setpoint is None else setpoint
     payload[profile.set_flags_index - 6] = flags
     return build_request(Command.SET, address, master, bytes(payload))
 

@@ -153,6 +153,15 @@
     },
     "range_too_narrow": {
       "message": "The low and high temperatures must be at least {range} °C apart."
+    },
+    "mode_unknown": {
+      "message": "Indoor unit {address} reports a mode Home Assistant does not know ({mode}), so nothing was sent: a setting always sends the mode too. Choose a mode first."
+    },
+    "fan_unknown": {
+      "message": "Indoor unit {address} has not reported a fan speed yet (a unit that is off does not), so nothing was sent: a setting always sends the fan speed too. Choose a fan speed first."
+    },
+    "setpoint_unknown": {
+      "message": "Indoor unit {address} has not reported a target temperature yet (it has none in fan mode), so nothing was sent: a setting always sends the target too. Set the target temperature first."
     }
   },
   "issues": {
