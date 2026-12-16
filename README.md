@@ -1,9 +1,16 @@
 # Midea AC over XYE – Home Assistant custom integration
 
 > **Unofficial and experimental. Provided "as is", without any warranty; use it at your own risk.** It controls air
-> conditioners through XYE, an undocumented protocol: I reverse engineered everything here from other people's notes
-> and tested it on a single system, my own Midea mini VRF. I am not affiliated with Midea. See
-> [Disclaimer](#disclaimer).
+> conditioners through XYE, an undocumented protocol: everything here was reverse engineered, and I tested it on a
+> single system, my own Midea mini VRF. I am not affiliated with Midea. See [Disclaimer](#disclaimer).
+
+> **Built on other people's protocol work.** What is known about XYE comes from
+> [codeberg.org/xye/xye](https://codeberg.org/xye/xye),
+> [HomeOps/ESPHome-Midea-XYE](https://github.com/HomeOps/ESPHome-Midea-XYE),
+> [Bunicutz/ESP32_Midea_RS485](https://github.com/Bunicutz/ESP32_Midea_RS485) and
+> [wtahler/esphome-mideaXYE-rs485](https://github.com/wtahler/esphome-mideaXYE-rs485). Thank you to their authors and
+> contributors. This integration is a new implementation (no code was copied) and is not affiliated with them; see
+> [Credits](#credits).
 
 > **Your CCM central controller may not work again afterwards.** When I tested this, I disconnected my CCM15 and tried
 > an RS-485 adapter on its bus. When I reconnected the CCM15, it no longer saw any indoor unit, then dropped off the
@@ -188,10 +195,19 @@ pytest
 
 ## Credits
 
-The protocol descriptions of [codeberg.org/xye/xye](https://codeberg.org/xye/xye),
-[HomeOps/ESPHome-Midea-XYE](https://github.com/HomeOps/ESPHome-Midea-XYE),
-[Bunicutz/ESP32_Midea_RS485](https://github.com/Bunicutz/ESP32_Midea_RS485) and
-[wtahler/esphome-mideaXYE-rs485](https://github.com/wtahler/esphome-mideaXYE-rs485). No code was copied from them.
+This integration would not exist without the people who worked out the XYE protocol and published it:
+
+* [codeberg.org/xye/xye](https://codeberg.org/xye/xye): the original XYE protocol description (frames, commands,
+  checksum).
+* [HomeOps/ESPHome-Midea-XYE](https://github.com/HomeOps/ESPHome-Midea-XYE): the most detailed protocol notes
+  (`PROTOCOL.md`), including the temperature encoding, fan and mode flags, and the extended query's layout, which
+  was used to test the extended query on a VRF.
+* [Bunicutz/ESP32_Midea_RS485](https://github.com/Bunicutz/ESP32_Midea_RS485) and
+  [wtahler/esphome-mideaXYE-rs485](https://github.com/wtahler/esphome-mideaXYE-rs485): ESP32/ESPHome implementations
+  that confirmed the frame layout on real units.
+
+Where they disagree, the choices made here were checked on a real Midea mini VRF (see `Profile` in `xye.py`). No code
+was copied from these projects.
 
 ## Disclaimer
 
