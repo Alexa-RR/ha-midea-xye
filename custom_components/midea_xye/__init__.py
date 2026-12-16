@@ -19,6 +19,7 @@ type XyeConfigEntry = ConfigEntry[XyeCoordinator]
 async def async_setup_entry(hass: HomeAssistant, entry: XyeConfigEntry) -> bool:
     bus = XyeBus(entry.data[CONF_DEVICE])
     coordinator = XyeCoordinator(hass, entry, bus)
+    await coordinator.async_load_known()
     try:
         await coordinator.async_config_entry_first_refresh()
     except Exception:
@@ -56,6 +57,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: XyeConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: XyeConfigEntry) -> bool:
     if unloaded := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         await entry.runtime_data.bus.close()
+        await entry.runtime_data.async_save_known()
     return unloaded
 
 

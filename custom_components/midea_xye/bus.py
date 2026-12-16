@@ -204,7 +204,7 @@ class XyeBus:
         return self._parse(reply)
 
     async def set_state(
-        self, address: int, *, mode: Mode, fan: Fan, setpoint: int, flags: int = 0
+        self, address: int, *, mode: Mode, fan: Fan, setpoint: int | None, flags: int = 0
     ) -> UnitStatus:
         frame = build_set(
             address, self.master, mode=mode, fan=fan, setpoint=setpoint, flags=flags, profile=self.profile

@@ -1,7 +1,13 @@
 # Midea AC over XYE – Home Assistant custom integration
 
-> **Unofficial and experimental. Provided "as is", without any warranty; use it at your own risk.** XYE is an
-> undocumented protocol; everything here is reverse engineered. Not affiliated with Midea.
+> **Unofficial and experimental. Provided "as is", without any warranty; use it at your own risk.** It controls air
+> conditioners through XYE, an undocumented protocol: everything here is reverse engineered and was tested on a single
+> Midea mini VRF. Not affiliated with Midea. See [Disclaimer](#disclaimer).
+
+> **Your CCM central controller may not work again afterwards.** In the author's testing, a CCM15 that was
+> disconnected while an RS-485 adapter was tried on its bus stopped working: when it was reconnected it no longer saw
+> any indoor unit, then dropped off the network, and a factory reset did not bring it back. The cause is not known
+> (the indoor and outdoor units were not affected). Only replace a CCM if you are prepared to lose it.
 
 Home Assistant becomes the master of a Midea **XYE** bus: the RS-485 line (terminals **X**, **Y**, **E**) that Midea
 VRF and ducted indoor units use to talk to a CCM central controller. Every indoor unit on the bus becomes a device
@@ -12,7 +18,8 @@ cloud.
 
 * **One master per bus.** XYE has no arbitration: Home Assistant replaces the CCM central controller (CCM03, CCM15,
   CCM30, ...). Disconnect it from X, Y and E first. The integration checks: it listens before it ever transmits, and
-  stops transmitting (with a repair issue) while it hears another master.
+  stops transmitting (with a repair issue) while it hears another master. See the warning above: the CCM15 used in
+  testing did not work again after it was replaced.
 * **An RS-485 adapter with automatic direction control,** wired **A → X, B → Y, ground → E**. Never connect anything
   to a wired controller's **HA/HB** terminals: they carry about 19 V.
   * A transparent TCP bridge on the network: an Elfin EW11/EE11, or a Waveshare RS485 TO (POE) ETH (B) (isolated).
@@ -24,8 +31,8 @@ cloud.
 
 Home Assistant 2026.11 or later.
 
-1. Install from the Home Assistant Marketplace (HACS): add this repository as a custom repository (category
-   *Integration*), install **Midea AC over XYE**, restart.
+1. In HACS, search for **Midea AC over XYE**, download it and restart Home Assistant. (Until it is in the HACS
+   catalog, add this repository as a custom repository first, category *Integration*.)
 2. **Settings → Devices & services → Add integration → Midea AC over XYE.** Pick the serial port, or type
    `socket://HOST:PORT` for a TCP bridge.
 3. The integration listens for another master, then asks every address (about 20 s) and lists the indoor units that
@@ -52,12 +59,29 @@ page once it has stopped answering.
 | Auxiliary heat | Switch, disabled by default (not every unit has a heater) |
 
 The units are polled every 2 seconds; a unit that has not answered for 30 seconds goes unavailable on its own.
-Settings are sent as the unit's complete state, once (never retried), and show in Home Assistant at once.
+Settings are sent as the unit's complete state, once (never retried), and show in Home Assistant at once. XYE has no
+partial update, so changing one setting also sends the unit's mode, fan speed and target. These are always the
+unit's own values, never made-up defaults: what it reports, or else what it last reported or was sent (a unit that is
+off does not report its fan speed, and one in fan mode has no target; these are remembered across restarts). If one
+is not known yet, the change is refused with a message asking you to set it first. Switching off always works.
 
-On a VRF the outdoor unit answers for the indoor units from its own copy of their state, which it refreshes about
-every 12.6 seconds. So a change made at a wall controller shows in Home Assistant after up to about 15 seconds, and a
-setting sent from Home Assistant is held on screen until the unit reports it (if it has not after 25 seconds, the
-unit's real state is shown again and a warning is logged).
+### Why changes take a while to show on a VRF
+
+On a VRF the bus ends at the outdoor unit, not at the indoor units. The outdoor unit answers for every indoor unit
+from its own copy of their state, and it refreshes that copy from the indoor units only about every **12.6 seconds**.
+It passes a setting from Home Assistant on to the indoor unit, but its reply (and every poll until its next refresh)
+still shows the old state. On the test system a setting showed up in the replies 5 to 19 seconds after it was sent.
+Polling faster does not help: the copy only changes when the outdoor unit refreshes it.
+
+What you see in Home Assistant:
+
+* **A setting made in Home Assistant** shows at once and is held on screen until the unit reports it. If the unit has
+  not reported it after 25 seconds, its real state is shown again and a warning is logged.
+* **A change made at a wall controller or remote** shows after up to about 15 seconds.
+* The unit itself (and its wall controller) may take a few more seconds to react than with a CCM.
+
+A ducted unit wired straight to the bus (no outdoor unit in between) answers with its own state and shows changes
+within one poll.
 
 ## Thermostat features
 
@@ -129,7 +153,10 @@ automation:
   byte as swing but have not been tried on a real unit yet.
 * VRF indoor units reportedly ignore follow-me (a room sensor sent to the unit), so the room sensor feature shifts
   the unit's setpoint from Home Assistant instead.
-* Timers, lock/unlock and the extended query are not implemented.
+* Timers and lock/unlock are not implemented.
+* No outdoor unit data. A mini VRF reports no outdoor temperature (T3 reads 0xFF), and answers the extended query
+  (0xC4, which on some units carries outdoor temperature, compressor frequency and protection flags) with an empty
+  reply (0xC5, all 0x00 / 0xFF). The extended query is not implemented.
 * In auto mode some units report the mode they are running (cool or heat) instead of auto.
 * Units added after setup appear after a rescan (Reconfigure).
 
@@ -164,6 +191,28 @@ The protocol descriptions of [codeberg.org/xye/xye](https://codeberg.org/xye/xye
 [HomeOps/ESPHome-Midea-XYE](https://github.com/HomeOps/ESPHome-Midea-XYE),
 [Bunicutz/ESP32_Midea_RS485](https://github.com/Bunicutz/ESP32_Midea_RS485) and
 [wtahler/esphome-mideaXYE-rs485](https://github.com/wtahler/esphome-mideaXYE-rs485). No code was copied from them.
+
+## Disclaimer
+
+This is an independent, unofficial project. It is not affiliated with, authorised, endorsed or supported by Midea,
+Elfin / Hi-Flying, Waveshare, Home Assistant or Nabu Casa. Product names and trademarks belong to their respective
+owners and are used only to describe what the integration works with.
+
+The integration controls air conditioners through a protocol that is not publicly documented and was worked out from
+other people's notes and by testing a single Midea mini VRF. It may behave differently, or not work at all, on other
+units, models or firmware versions. Features marked as untested (for example eco and auxiliary heat) have never been
+tried on a real unit. In testing, the CCM15 central controller it replaced did not work again afterwards (see the
+warning at the top).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. YOU USE IT ENTIRELY AT YOUR OWN
+RISK. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE AUTHORS AND ANY CONTRIBUTORS SHALL NOT BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY OF ANY KIND, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR ITS USE, INCLUDING BUT NOT LIMITED TO DAMAGE TO THE AIR CONDITIONERS, THEIR CENTRAL
+CONTROLLERS OR OTHER EQUIPMENT, DAMAGE TO PROPERTY, LOSS OF DATA, PERSONAL INJURY, DISCOMFORT OR ENERGY COSTS.
+
+Using third-party software with an air conditioner may affect the manufacturer's warranty. The full disclaimer of
+warranty and limitation of liability are in sections 7 and 8 of the licence ([`LICENSE`](LICENSE)).
 
 ## License
 
